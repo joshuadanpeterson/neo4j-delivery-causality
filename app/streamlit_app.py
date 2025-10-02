@@ -71,37 +71,38 @@ if not sankey_df.empty:
 
     fig = go.Figure(data=[go.Sankey(node=dict(label=labels), link=dict(source=sources, target=targets, value=values))])
     st.subheader("Causal Flow (Sankey)")
+    
+    # Add legend/key for Sankey
+    with st.expander("📋 Legend - How to Read This Diagram", expanded=False):
+        st.markdown("""
+        This Sankey diagram visualizes the causal flow from weather conditions through operational factors to delivery outcomes.
+        
+        **Flow Direction:** Left → Right (Weather → Sort Delays → Capacity → Rescues → Outcomes)
+        
+        **Abbreviations:**
+        - **SD:Y/N**: Sort Delay (Yes/No) - whether route experienced sorting delays at station
+        - **CAP:Y/N**: Capacity Shortage (Yes/No) - whether available vans < planned routes
+        - **RES:Y/N**: Rescue (Yes/No) - whether route required rescue assistance from another driver
+        - **FAIL:Y/N**: Failure (Yes/No) - whether delivery failed (RTS - Returned to Station)
+        
+        **Weather Bins:**
+        - **0-2mm**: Light or no precipitation
+        - **2-5mm**: Moderate precipitation  
+        - **5-10mm**: Heavy precipitation
+        - **10mm+**: Extreme precipitation (storm conditions)
+        
+        **How to Interpret:**
+        - Width of flows represents volume of deliveries
+        - Follow a path to see how weather conditions cascade through operational challenges
+        - Example: "10mm+" → "SD:Y" → "CAP:Y" → "RES:Y" → "FAIL:Y" shows complete causal chain
+        """)
+    
     st.plotly_chart(fig, use_container_width=True)
 
 st.divider()
 
 # Path Explorer (PyVis) around failures on a selected date
 st.subheader("Failure Path Explorer")
-
-# Add legend/key
-with st.expander("📋 Legend - Node Types & Abbreviations", expanded=False):
-    st.markdown("""
-    **Node Types:**
-    - **Delivery**: Individual delivery attempts that failed (RTS)
-    - **Route**: Delivery routes assigned to drivers
-    - **Rescue**: Route rescue events (when one route helps another)
-    - **Day**: Calendar date node
-    - **Weather**: Weather conditions for the day
-    - **Capacity**: Station capacity metrics (vans, staffing)
-    
-    **Sankey Diagram Abbreviations:**
-    - **SD:Y/N**: Sort Delay (Yes/No) - whether route experienced sorting delays
-    - **CAP:Y/N**: Capacity Shortage (Yes/No) - whether vans available < routes planned
-    - **RES:Y/N**: Rescue (Yes/No) - whether route required rescue assistance
-    - **FAIL:Y/N**: Failure (Yes/No) - whether delivery failed (RTS)
-    
-    **Weather Bins:**
-    - **0-2mm**: Light or no precipitation
-    - **2-5mm**: Moderate precipitation
-    - **5-10mm**: Heavy precipitation
-    - **10mm+**: Extreme precipitation (storm conditions)
-    """)
-
 date_sel = st.text_input("Date (YYYY-MM-DD)", value=str(pd.Timestamp.today().date()))
 q = """
 MATCH (dy:Day {date:$date})<-[:OCCURS_ON]-(:Shift)<-[:SCHEDULED_ON]-(r:Route)<-[:ON_ROUTE]-(d:Delivery {rts_on_time:false})

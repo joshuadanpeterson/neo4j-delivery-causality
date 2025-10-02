@@ -91,9 +91,16 @@ if not sankey_df.empty:
         - **5-10mm**: Heavy precipitation
         - **10mm+**: Extreme precipitation (storm conditions)
         
+        **Colors:**
+        - Each node (box) is assigned a unique color automatically by Plotly
+        - Flows (links) inherit colors from their source nodes
+        - Flow opacity indicates relative volume - darker/more opaque = higher volume
+        - Colors help visually distinguish different paths through the causal chain
+        
         **How to Interpret:**
         - Width of flows represents volume of deliveries
         - Follow a path to see how weather conditions cascade through operational challenges
+        - Hover over nodes and flows to see exact counts and percentages
         - Example: "10mm+" → "SD:Y" → "CAP:Y" → "RES:Y" → "FAIL:Y" shows complete causal chain
         """)
     

@@ -77,6 +77,31 @@ st.divider()
 
 # Path Explorer (PyVis) around failures on a selected date
 st.subheader("Failure Path Explorer")
+
+# Add legend/key
+with st.expander("📋 Legend - Node Types & Abbreviations", expanded=False):
+    st.markdown("""
+    **Node Types:**
+    - **Delivery**: Individual delivery attempts that failed (RTS)
+    - **Route**: Delivery routes assigned to drivers
+    - **Rescue**: Route rescue events (when one route helps another)
+    - **Day**: Calendar date node
+    - **Weather**: Weather conditions for the day
+    - **Capacity**: Station capacity metrics (vans, staffing)
+    
+    **Sankey Diagram Abbreviations:**
+    - **SD:Y/N**: Sort Delay (Yes/No) - whether route experienced sorting delays
+    - **CAP:Y/N**: Capacity Shortage (Yes/No) - whether vans available < routes planned
+    - **RES:Y/N**: Rescue (Yes/No) - whether route required rescue assistance
+    - **FAIL:Y/N**: Failure (Yes/No) - whether delivery failed (RTS)
+    
+    **Weather Bins:**
+    - **0-2mm**: Light or no precipitation
+    - **2-5mm**: Moderate precipitation
+    - **5-10mm**: Heavy precipitation
+    - **10mm+**: Extreme precipitation (storm conditions)
+    """)
+
 date_sel = st.text_input("Date (YYYY-MM-DD)", value=str(pd.Timestamp.today().date()))
 q = """
 MATCH (dy:Day {date:$date})<-[:OCCURS_ON]-(:Shift)<-[:SCHEDULED_ON]-(r:Route)<-[:ON_ROUTE]-(d:Delivery {rts_on_time:false})
@@ -109,12 +134,21 @@ for row in rows:
     if w: G.add_edge("Day:"+date_sel, "Weather:"+date_sel)
     if c: G.add_edge("Day:"+date_sel, "Capacity:"+date_sel)
 
-net = Network(height="550px", width="100%", directed=False)
-net.from_nx(G)
-with tempfile.TemporaryDirectory() as td:
-    out = os.path.join(td, "graph.html")
-    net.show(out)
-    st.components.v1.html(open(out).read(), height=550, scrolling=True)
+if len(G.nodes()) > 0:
+    net = Network(height="550px", width="100%", directed=False)
+    net.from_nx(G)
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "graph.html")
+            net.save_graph(out)
+            with open(out, 'r') as f:
+                html_string = f.read()
+            st.components.v1.html(html_string, height=550, scrolling=True)
+    except Exception as e:
+        st.error(f"Could not render graph: {e}")
+        st.info(f"Found {len(G.nodes())} nodes and {len(G.edges())} edges for date {date_sel}")
+else:
+    st.info(f"No failure data found for date {date_sel}")
 
 st.divider()
 
